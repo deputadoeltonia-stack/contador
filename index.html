@@ -7,17 +7,24 @@
 <style>
 /* ══════════════════════════════════════════════════════════════
    AJUSTES RÁPIDOS
-   • Datas e textos ..... bloco CONFIG no final, dentro do <script>
-   • Cores .............. as três variáveis logo abaixo
+   • Datas .............. bloco CONFIG no final, dentro do <script>
+   • Cores .............. as variáveis logo abaixo
+   • Velocidade do
+     impostômetro ....... constante DECIMAIS no <script>
    ══════════════════════════════════════════════════════════════ */
 :root{
   --preto:#000000;
   --branco:#FFFFFF;
-  --fio:#1C1C1C;      /* linhas que separam os quadrantes */
+  --fio:#1C1C1C;      /* fios divisórios e borda das casas do painel */
   --rotulo:#6E6E6E;   /* HORAS / SEMANAS / DIAS */
   --alerta:#C8341C;
   --font:ui-sans-serif, system-ui, "Segoe UI", Roboto,
          "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
+
+  /* Altura de cada casa do painel, em relação ao tamanho do algarismo.
+     A fita de números rola em múltiplos deste valor — se mudar aqui,
+     a rolagem continua alinhada sozinha. */
+  --casa:1.15em;
 }
 
 *{box-sizing:border-box}
@@ -70,15 +77,14 @@ body{
   to  {transform:translate(10px,8px)}
 }
 
+/* ── quadrantes de baixo: número puro ────────────────────────── */
 .num{
   font-weight:700;
   letter-spacing:-.04em;
   font-variant-numeric:tabular-nums;
+  font-size:min(26vmin,22vw);
   color:var(--branco);
 }
-.q-horas   .num{font-size:min(30vmin,19vw)}
-.q-semanas .num,
-.q-dias    .num{font-size:min(26vmin,22vw)}
 
 .rotulo{
   margin-top:clamp(8px,1.8vmin,26px);
@@ -90,14 +96,53 @@ body{
   color:var(--rotulo);
 }
 
-/* minutos e segundos, miúdos, só para a hora não parecer parada */
-.sub{
-  margin-top:clamp(6px,1.4vmin,20px);
-  font-size:clamp(12px,2.6vmin,36px);
-  font-weight:500;
-  letter-spacing:.06em;
+/* ══════════════════════════════════════════════════════════════
+   O IMPOSTÔMETRO — quadrante das horas
+   Cada algarismo mora numa casa própria com borda fina. Dentro da
+   casa há uma fita vertical com 0..9; para mostrar o algarismo N,
+   a fita desliza N casas para cima. Como a contagem é regressiva,
+   a fita desce — é a rolagem do odômetro.
+   ══════════════════════════════════════════════════════════════ */
+.impostometro{
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:.045em;
+  font-size:min(24vmin,15vw);
+  font-weight:700;
+  line-height:1;
   font-variant-numeric:tabular-nums;
-  color:var(--rotulo);
+}
+
+.casa{
+  position:relative;
+  overflow:hidden;
+  height:var(--casa);
+  width:.68em;
+  flex:none;
+  border:1px solid var(--fio);
+  border-radius:2px;
+}
+.fita{
+  display:block;
+  transform:translateY(calc(var(--d,0) * var(--casa) * -1));
+  transition:transform .12s cubic-bezier(.33,0,.2,1);
+}
+.fita span{
+  display:block;
+  height:var(--casa);
+  line-height:var(--casa);
+  text-align:center;
+}
+
+/* as casas decimais são menores; o alinhamento pelo pé mantém
+   todos os algarismos na mesma linha de base */
+.casa.dec{font-size:.55em}
+
+.ponto,.virgula{
+  flex:none;
+  padding:0 .04em .06em;
+  color:var(--branco);
 }
 
 /* ── aviso de relógio fora de hora ───────────────────────────
@@ -120,6 +165,7 @@ body{
 
 @media (prefers-reduced-motion: reduce){
   /* a deriva fica: é proteção da tela, não enfeite */
+  .fita{transition-duration:.01ms}
   .alerta{transition:none}
 }
 </style>
@@ -130,9 +176,8 @@ body{
 
   <section class="q q-horas">
     <div class="conteudo">
-      <div class="num" id="horas">—</div>
-      <div class="rotulo" id="rotHoras">horas</div>
-      <div class="sub" id="sub">00:00</div>
+      <div class="impostometro" id="impostometro"></div>
+      <div class="rotulo">horas</div>
     </div>
   </section>
 
@@ -168,41 +213,138 @@ const CONFIG = {
   // relógio: se a TV achar que hoje é antes disso, algo está errado.
   inicio: '2026-08-14T00:00:00-03:00',
 };
+
+// Quantas casas decimais da hora o painel mostra.
+// 4 → a última casa vira ~3 vezes por segundo (movimento legível)
+// 5 → a última casa borra, igual ao painel da rua
+const DECIMAIS = 4;
+
+// Casas da parte inteira. A contagem começa em ~1.224 horas, então 4.
+const INTEIRAS = 4;
 /* ════════════════════════════════════════════════════════════ */
 
 const $ = id => document.getElementById(id);
 const ALVO   = new Date(CONFIG.alvo).getTime();
 const INICIO = new Date(CONFIG.inicio).getTime();
-const pad = n => String(n).padStart(2, '0');
 
-function tick(){
-  const agora = Date.now();
-  const resta = Math.max(0, ALVO - agora);
-  const total = Math.floor(resta / 1000);
-
-  // Três leituras da mesma espera, cada uma na sua unidade.
-  const semanas = Math.floor(total / 604800);
-  const dias    = Math.floor(total / 86400);
-  const horas   = Math.floor(total / 3600);
-  const min     = Math.floor((total % 3600) / 60);
-  const seg     = total % 60;
-
-  $('horas').textContent   = horas;
-  $('semanas').textContent = semanas;
-  $('dias').textContent    = dias;
-
-  $('rotHoras').textContent   = horas   === 1 ? 'hora'   : 'horas';
-  $('rotSemanas').textContent = semanas === 1 ? 'semana' : 'semanas';
-  $('rotDias').textContent    = dias    === 1 ? 'dia'    : 'dias';
-
-  $('sub').textContent = pad(min) + ':' + pad(seg);
-
-  // Se a TV perder a hora, o painel avisa em vez de mentir calado.
-  $('alerta').classList.toggle('on', agora < INICIO - 7 * 86400000);
+/* ── monta o painel ──────────────────────────────────────────
+   Dez algarismos por casa, criados uma vez só. Daqui pra frente
+   nada é recriado: cada quadro só empurra a fita para a posição
+   nova, que é a única coisa barata o bastante para rodar a 60fps
+   no navegador fraco da TV.                                     */
+function criarCasa(extra){
+  const casa = document.createElement('span');
+  casa.className = 'casa' + (extra ? ' ' + extra : '');
+  const fita = document.createElement('span');
+  fita.className = 'fita';
+  for (let n = 0; n <= 9; n++){
+    const alg = document.createElement('span');
+    alg.textContent = n;
+    fita.appendChild(alg);
+  }
+  casa.appendChild(fita);
+  casa._fita = fita;
+  casa._n = -1;
+  return casa;
 }
 
-tick();
-setInterval(tick, 250);
+function criarSimbolo(classe, texto){
+  const el = document.createElement('span');
+  el.className = classe;
+  el.textContent = texto;
+  return el;
+}
+
+const painel = $('impostometro');
+const casasInt = [], casasDec = [];
+let pontoMilhar = null;
+
+for (let i = 0; i < INTEIRAS; i++){
+  const casa = criarCasa();
+  casasInt.push(casa);
+  painel.appendChild(casa);
+  // o ponto de milhar entra logo depois do primeiro algarismo
+  if (i === 0){
+    pontoMilhar = criarSimbolo('ponto', '.');
+    painel.appendChild(pontoMilhar);
+  }
+}
+painel.appendChild(criarSimbolo('virgula', ','));
+for (let i = 0; i < DECIMAIS; i++){
+  const casa = criarCasa('dec');
+  casasDec.push(casa);
+  painel.appendChild(casa);
+}
+
+function girar(casa, n){
+  if (casa._n === n) return;          // não escreve no DOM à toa
+  casa._fita.style.setProperty('--d', n);
+  casa._n = n;
+}
+
+/* ── largura variável ────────────────────────────────────────
+   As horas encolhem de 1224 até 0 ao longo da campanha. Em vez de
+   exibir zeros à esquerda, as casas sobrando somem — e o ponto de
+   milhar some junto quando o número desce de mil.               */
+let ultimaLargura = -1;
+function ajustarLargura(largura){
+  if (largura === ultimaLargura) return;
+  ultimaLargura = largura;
+  for (let i = 0; i < INTEIRAS; i++){
+    casasInt[i].style.display = (i < INTEIRAS - largura) ? 'none' : '';
+  }
+  pontoMilhar.style.display = (largura >= 4) ? '' : 'none';
+}
+
+/* ── laço principal ─────────────────────────────────────────── */
+const POT = Math.pow(10, DECIMAIS);
+let ultSemanas = -1, ultDias = -1, ultAlerta = null;
+
+function quadro(){
+  const agora = Date.now();
+  const resta = Math.max(0, ALVO - agora);
+  const seg   = resta / 1000;                  // com fração, de propósito
+
+  // Horas: parte inteira e a fração da hora em curso. É a fração que
+  // faz o painel nunca parar — hora cheia só mudaria de hora em hora.
+  const horas  = Math.floor(seg / 3600);
+  const fracao = (seg % 3600) / 3600;
+
+  const texto = String(horas);
+  ajustarLargura(texto.length);
+  const cheio = texto.padStart(INTEIRAS, '0');
+  for (let i = 0; i < INTEIRAS; i++) girar(casasInt[i], +cheio[i]);
+
+  const dec = String(Math.floor(fracao * POT)).padStart(DECIMAIS, '0');
+  for (let i = 0; i < DECIMAIS; i++) girar(casasDec[i], +dec[i]);
+
+  // Semanas e dias: mesma espera, outras unidades. Mudam uma vez por
+  // semana e uma vez por dia, então só tocam o DOM quando viram.
+  const semanas = Math.floor(seg / 604800);
+  const dias    = Math.floor(seg / 86400);
+
+  if (semanas !== ultSemanas){
+    ultSemanas = semanas;
+    $('semanas').textContent = semanas;
+    $('rotSemanas').textContent = semanas === 1 ? 'semana' : 'semanas';
+  }
+  if (dias !== ultDias){
+    ultDias = dias;
+    $('dias').textContent = dias;
+    $('rotDias').textContent = dias === 1 ? 'dia' : 'dias';
+  }
+
+  // Se a TV perder a hora, o painel avisa em vez de mentir calado.
+  const fora = agora < INICIO - 7 * 86400000;
+  if (fora !== ultAlerta){
+    ultAlerta = fora;
+    $('alerta').classList.toggle('on', fora);
+  }
+
+  requestAnimationFrame(quadro);
+}
+
+requestAnimationFrame(quadro);
 
 // Higiene para uma página que fica semanas aberta. Só recarrega com a
 // rede de pé: recarregar durante uma queda de Wi-Fi deixaria a TV numa
