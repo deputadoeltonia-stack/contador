@@ -87,8 +87,10 @@ body{
 }
 
 .rotulo{
-  margin-top:clamp(8px,1.8vmin,26px);
-  font-size:clamp(10px,2vmin,26px);
+  margin-top:clamp(10px,2.2vmin,32px);
+  /* 3vmin dá ~32px numa TV 1080p. Era 2vmin (~22px), pequeno demais
+     para ler de longe numa tela de 60 polegadas. */
+  font-size:clamp(12px,3vmin,42px);
   font-weight:600;
   letter-spacing:.42em;
   padding-left:.42em;          /* compensa o espaço solto do último caractere */
