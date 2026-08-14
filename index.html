@@ -9,8 +9,8 @@
    AJUSTES RÁPIDOS
    • Datas .............. bloco CONFIG no final, dentro do <script>
    • Cores .............. as variáveis logo abaixo
-   • Velocidade do
-     impostômetro ....... constante DECIMAIS no <script>
+   • Tamanho do
+     impostômetro ....... font-size de .impostometro
    ══════════════════════════════════════════════════════════════ */
 :root{
   --preto:#000000;
@@ -108,7 +108,9 @@ body{
   align-items:flex-end;
   justify-content:center;
   gap:.045em;
-  font-size:min(24vmin,15vw);
+  /* menor que antes porque agora são oito casas na mesma linha:
+     quatro de horas, duas de minutos e duas de segundos */
+  font-size:min(21vmin,13.5vw);
   font-weight:700;
   line-height:1;
   font-variant-numeric:tabular-nums;
@@ -135,13 +137,14 @@ body{
   text-align:center;
 }
 
-/* as casas decimais são menores; o alinhamento pelo pé mantém
-   todos os algarismos na mesma linha de base */
-.casa.dec{font-size:.55em}
-
-.ponto,.virgula{
+/* separadores: o ponto de milhar das horas e os dois-pontos entre
+   horas, minutos e segundos. Mesma altura das casas para que tudo
+   fique na mesma linha de base. */
+.ponto,.doispontos{
   flex:none;
-  padding:0 .04em .06em;
+  height:var(--casa);
+  line-height:var(--casa);
+  padding:0 .05em;
   color:var(--branco);
 }
 
@@ -214,12 +217,7 @@ const CONFIG = {
   inicio: '2026-08-14T00:00:00-03:00',
 };
 
-// Quantas casas decimais da hora o painel mostra.
-// 4 → a última casa vira ~3 vezes por segundo (movimento legível)
-// 5 → a última casa borra, igual ao painel da rua
-const DECIMAIS = 4;
-
-// Casas da parte inteira. A contagem começa em ~1.224 horas, então 4.
+// Casas da parte das horas. A contagem começa em ~1.224 horas, então 4.
 const INTEIRAS = 4;
 /* ════════════════════════════════════════════════════════════ */
 
@@ -256,12 +254,20 @@ function criarSimbolo(classe, texto){
 }
 
 const painel = $('impostometro');
-const casasInt = [], casasDec = [];
+const casasHora = [], casasMin = [], casasSeg = [];
 let pontoMilhar = null;
+
+function adicionarGrupo(destino, quantas){
+  for (let i = 0; i < quantas; i++){
+    const casa = criarCasa();
+    destino.push(casa);
+    painel.appendChild(casa);
+  }
+}
 
 for (let i = 0; i < INTEIRAS; i++){
   const casa = criarCasa();
-  casasInt.push(casa);
+  casasHora.push(casa);
   painel.appendChild(casa);
   // o ponto de milhar entra logo depois do primeiro algarismo
   if (i === 0){
@@ -269,12 +275,10 @@ for (let i = 0; i < INTEIRAS; i++){
     painel.appendChild(pontoMilhar);
   }
 }
-painel.appendChild(criarSimbolo('virgula', ','));
-for (let i = 0; i < DECIMAIS; i++){
-  const casa = criarCasa('dec');
-  casasDec.push(casa);
-  painel.appendChild(casa);
-}
+painel.appendChild(criarSimbolo('doispontos', ':'));
+adicionarGrupo(casasMin, 2);
+painel.appendChild(criarSimbolo('doispontos', ':'));
+adicionarGrupo(casasSeg, 2);
 
 function girar(casa, n){
   if (casa._n === n) return;          // não escreve no DOM à toa
@@ -291,32 +295,38 @@ function ajustarLargura(largura){
   if (largura === ultimaLargura) return;
   ultimaLargura = largura;
   for (let i = 0; i < INTEIRAS; i++){
-    casasInt[i].style.display = (i < INTEIRAS - largura) ? 'none' : '';
+    casasHora[i].style.display = (i < INTEIRAS - largura) ? 'none' : '';
   }
   pontoMilhar.style.display = (largura >= 4) ? '' : 'none';
 }
 
 /* ── laço principal ─────────────────────────────────────────── */
-const POT = Math.pow(10, DECIMAIS);
 let ultSemanas = -1, ultDias = -1, ultAlerta = null;
+
+// Escreve um número de dois algarismos num par de casas.
+function girarPar(par, valor){
+  girar(par[0], Math.floor(valor / 10));
+  girar(par[1], valor % 10);
+}
 
 function quadro(){
   const agora = Date.now();
   const resta = Math.max(0, ALVO - agora);
   const seg   = resta / 1000;                  // com fração, de propósito
 
-  // Horas: parte inteira e a fração da hora em curso. É a fração que
-  // faz o painel nunca parar — hora cheia só mudaria de hora em hora.
-  const horas  = Math.floor(seg / 3600);
-  const fracao = (seg % 3600) / 3600;
+  // Total de horas que faltam, e o que sobra delas em minutos e
+  // segundos. Os segundos rolando são o que mantém o painel vivo.
+  const horas = Math.floor(seg / 3600);
+  const min   = Math.floor((seg % 3600) / 60);
+  const sg    = Math.floor(seg % 60);
 
   const texto = String(horas);
   ajustarLargura(texto.length);
   const cheio = texto.padStart(INTEIRAS, '0');
-  for (let i = 0; i < INTEIRAS; i++) girar(casasInt[i], +cheio[i]);
+  for (let i = 0; i < INTEIRAS; i++) girar(casasHora[i], +cheio[i]);
 
-  const dec = String(Math.floor(fracao * POT)).padStart(DECIMAIS, '0');
-  for (let i = 0; i < DECIMAIS; i++) girar(casasDec[i], +dec[i]);
+  girarPar(casasMin, min);
+  girarPar(casasSeg, sg);
 
   // Semanas e dias: mesma espera, outras unidades. Mudam uma vez por
   // semana e uma vez por dia, então só tocam o DOM quando viram.
@@ -340,11 +350,13 @@ function quadro(){
     ultAlerta = fora;
     $('alerta').classList.toggle('on', fora);
   }
-
-  requestAnimationFrame(quadro);
 }
 
-requestAnimationFrame(quadro);
+// 10 vezes por segundo basta: o menor passo do painel agora é o
+// segundo. Sem os milésimos, não há motivo para prender o navegador
+// fraco da TV a 60 quadros por segundo.
+quadro();
+setInterval(quadro, 100);
 
 // Higiene para uma página que fica semanas aberta. Só recarrega com a
 // rede de pé: recarregar durante uma queda de Wi-Fi deixaria a TV numa
