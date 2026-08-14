@@ -65,6 +65,14 @@ body{
 .q-semanas{grid-area:semanas}
 .q-dias   {grid-area:dias}
 
+/* Empurra o painel das horas um pouco abaixo do centro do quadrante.
+   Feito com "top" e não com transform: o transform já está ocupado
+   pela deriva anti-retenção e um sobrescreveria o outro. */
+.q-horas .conteudo{
+  position:relative;
+  top:clamp(8px,3vmin,44px);
+}
+
 /* Deriva lenta e imperceptível: em 51 dias ligado, número parado
    marca a tela. Movendo só o conteúdo, os fios ficam no lugar. */
 .conteudo{
@@ -88,9 +96,8 @@ body{
 
 .rotulo{
   margin-top:clamp(10px,2.2vmin,32px);
-  /* 3vmin dá ~32px numa TV 1080p. Era 2vmin (~22px), pequeno demais
-     para ler de longe numa tela de 60 polegadas. */
-  font-size:clamp(12px,3vmin,42px);
+  /* 4.5vmin dá ~49px numa TV 1080p. Veio de 3vmin (~32px), 50% menor. */
+  font-size:clamp(18px,4.5vmin,63px);
   font-weight:600;
   letter-spacing:.42em;
   padding-left:.42em;          /* compensa o espaço solto do último caractere */
