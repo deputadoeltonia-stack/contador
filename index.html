@@ -365,7 +365,11 @@ tick();
 setInterval(tick, 250);
 
 // Higiene para uma página que fica 51 dias aberta sem ninguém olhar.
-setTimeout(() => location.reload(), 6 * 60 * 60 * 1000);
+// Só recarrega com a rede de pé: recarregar durante uma queda de Wi-Fi
+// deixaria a TV parada numa tela de erro até alguém perceber.
+setInterval(() => {
+  if (navigator.onLine !== false) location.reload();
+}, 6 * 60 * 60 * 1000);
 </script>
 
 </body>
