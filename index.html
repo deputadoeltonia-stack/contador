@@ -7,18 +7,15 @@
 <style>
 /* ══════════════════════════════════════════════════════════════
    AJUSTES RÁPIDOS
-   • Cor da campanha .... troque o valor de --signal logo abaixo
-   • Datas e textos ..... bloco CONFIG lá no final, dentro do <script>
+   • Datas e textos ..... bloco CONFIG no final, dentro do <script>
+   • Cores .............. as três variáveis logo abaixo
    ══════════════════════════════════════════════════════════════ */
 :root{
-  --ground:#0A1120;      /* fundo: azul-tinta noturno */
-  --ground-2:#0E1728;    /* painéis */
-  --rule:#1C2A42;        /* fios de 1px */
-  --ink:#EAF0FA;
-  --ink-dim:#6F82A0;
-  --signal:#F7A72B;      /* ← COR DA CAMPANHA */
-  --signal-15:rgba(247,167,43,.15);
-  --alert:#FF7A52;
+  --preto:#000000;
+  --branco:#FFFFFF;
+  --fio:#1C1C1C;      /* linhas que separam os quadrantes */
+  --rotulo:#6E6E6E;   /* HORAS / SEMANAS / DIAS */
+  --alerta:#C8341C;
   --font:ui-sans-serif, system-ui, "Segoe UI", Roboto,
          "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
 }
@@ -26,193 +23,94 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
-  background:var(--ground);
-  color:var(--ink);
+  background:var(--preto);
+  color:var(--branco);
   font-family:var(--font);
   overflow:hidden;
   cursor:none;                 /* é um painel de TV, não uma página */
   -webkit-font-smoothing:antialiased;
 }
-[hidden]{display:none !important}
 
-/* ── brilho de fundo ─────────────────────────────────────────── */
-.glow{
-  position:fixed; inset:-20%;
-  background:radial-gradient(42% 42% at 50% 44%, var(--signal-15), transparent 70%);
-  filter:blur(30px);
-  pointer-events:none;
-  animation:respira 47s ease-in-out infinite alternate;
-}
-@keyframes respira{
-  from{transform:translate3d(-2.5%,-1.5%,0) scale(1)}
-  to  {transform:translate3d(2.5%,1.5%,0) scale(1.08)}
-}
-
-/* ── moldura ─────────────────────────────────────────────────── */
+/* ── os três quadrantes ──────────────────────────────────────
+   linha de cima: horas, ocupando a largura inteira
+   linha de baixo: semanas à esquerda, dias à direita
+   o "gap" de 1px deixa o fundo aparecer e vira o fio divisório  */
 .board{
-  position:relative;
   height:100%;
-  padding:clamp(18px,3.4vmin,54px);
   display:grid;
-  grid-template-rows:auto 1fr auto;
-  gap:clamp(10px,2vmin,28px);
-  /* deriva lenta e imperceptível: move os pixels de lugar ao longo
-     do dia para evitar retenção de imagem em 51 dias ligado */
-  animation:deriva 640s linear infinite alternate;
+  grid-template-columns:1fr 1fr;
+  grid-template-rows:1.15fr 1fr;
+  grid-template-areas:
+    "horas   horas"
+    "semanas dias";
+  gap:1px;
+  background:var(--fio);
 }
-@keyframes deriva{
-  from{transform:translate(-9px,-7px)}
-  to  {transform:translate(9px,7px)}
-}
-
-/* ── linha de topo ───────────────────────────────────────────── */
-.eyebrow{
-  display:flex; justify-content:space-between; align-items:center; gap:1em;
-  padding-bottom:clamp(8px,1.4vmin,18px);
-  border-bottom:1px solid var(--rule);
-  font-size:clamp(10px,1.6vmin,21px);
-  font-weight:600;
-  letter-spacing:.26em;
-  text-transform:uppercase;
-  color:var(--ink-dim);
-}
-.live{display:flex;align-items:center;gap:.9em;min-width:0}
-.live i{
-  width:.62em;height:.62em;border-radius:50%;
-  background:var(--signal);flex:none;
-  animation:pulso 2.4s ease-out infinite;
-}
-@keyframes pulso{
-  0%{box-shadow:0 0 0 0 rgba(247,167,43,.45)}
-  70%,100%{box-shadow:0 0 0 1.1em rgba(247,167,43,0)}
-}
-#agora{font-variant-numeric:tabular-nums;white-space:nowrap}
-
-/* ── palco ───────────────────────────────────────────────────── */
-.stage{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:clamp(14px,3vmin,44px);
-  min-height:0;
-}
-.hero{position:relative;text-align:center;line-height:1}
-
-.dias{
-  position:relative;
-  font-size:min(40vmin,26vw);
-  line-height:.86;
-  font-weight:800;
-  letter-spacing:-.045em;
-  color:var(--signal);
-  font-variant-numeric:tabular-nums;
-  text-shadow:0 0 clamp(24px,7vmin,110px) rgba(247,167,43,.22);
-}
-/* a costura do painel de embarque, atrás dos dígitos */
-.dias::before{
-  content:'';
-  position:absolute;left:50%;top:50%;
-  transform:translate(-50%,-50%);
-  width:min(58vmin,1000px);height:1px;
-  background:var(--rule);
-  z-index:-1;
-}
-.dias-label{
-  margin-top:clamp(6px,1.4vmin,20px);
-  font-size:clamp(11px,2.9vmin,40px);
-  font-weight:600;
-  letter-spacing:.44em;
-  padding-left:.44em;
-  text-transform:uppercase;
-  color:var(--ink-dim);
-}
-
-/* ── relógio secundário ──────────────────────────────────────── */
-.relogio{display:flex;align-items:center;gap:clamp(6px,1.2vmin,18px)}
-.grupo{
-  position:relative;
-  display:flex;flex-direction:column;align-items:center;gap:.55em;
-  padding:clamp(8px,1.5vmin,22px) clamp(12px,2.4vmin,34px);
-  min-width:clamp(58px,13vmin,190px);
-  background:var(--ground-2);
-  border:1px solid var(--rule);
-  border-radius:3px;
-}
-.grupo::after{
-  content:'';position:absolute;left:0;right:0;top:44%;
-  height:1px;background:var(--rule);
-}
-.num{
-  position:relative;
-  font-size:clamp(24px,8.2vmin,112px);
-  font-weight:700;line-height:1;
-  letter-spacing:-.02em;
-  font-variant-numeric:tabular-nums;
-}
-.lbl{
-  position:relative;
-  font-size:clamp(8px,1.35vmin,18px);
-  font-weight:600;
-  letter-spacing:.3em;padding-left:.3em;
-  text-transform:uppercase;
-  color:var(--ink-dim);
-}
-.sep{
-  font-size:clamp(20px,6vmin,84px);
-  font-weight:700;
-  color:var(--ink-dim);
-  transform:translateY(-.22em);
-  animation:pisca 1s steps(1,end) infinite;
-}
-@keyframes pisca{0%,50%{opacity:.85}50.01%,100%{opacity:.16}}
-.grupo.tick .num{animation:acende .2s ease-out}
-@keyframes acende{from{opacity:.45}to{opacity:1}}
-
-/* ── estado final ────────────────────────────────────────────── */
-.chegou{
-  font-size:min(14vmin,10.5vw);
-  font-weight:800;
-  letter-spacing:-.02em;
-  line-height:1;
-  text-align:center;
-  color:var(--signal);
-  text-shadow:0 0 clamp(24px,7vmin,110px) rgba(247,167,43,.25);
-}
-
-/* ── rodapé ──────────────────────────────────────────────────── */
-.footer{display:flex;flex-direction:column;gap:clamp(8px,1.4vmin,18px)}
-.rail{
-  height:clamp(3px,.55vmin,7px);
-  background:var(--ground-2);
-  border:1px solid var(--rule);
-  border-radius:99px;
+.q{
+  background:var(--preto);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;min-height:0;
   overflow:hidden;
 }
-/* escala em vez de largura: o navegador resolve na GPU, sem refazer
-   layout 4× por segundo durante 51 dias */
-.rail-fill{
-  height:100%;width:100%;
-  background:var(--signal);
-  transform-origin:left center;
-  transform:scaleX(0);
-}
-.footer-row{
-  display:flex;justify-content:space-between;gap:1em;
-  font-size:clamp(10px,1.6vmin,21px);
-  font-weight:600;
-  letter-spacing:.26em;
-  text-transform:uppercase;
-  color:var(--ink-dim);
-}
-#evento{color:var(--ink)}
-#pct{font-variant-numeric:tabular-nums;white-space:nowrap}
+.q-horas  {grid-area:horas}
+.q-semanas{grid-area:semanas}
+.q-dias   {grid-area:dias}
 
-/* ── aviso de relógio fora de hora ───────────────────────────── */
+/* Deriva lenta e imperceptível: em 51 dias ligado, número parado
+   marca a tela. Movendo só o conteúdo, os fios ficam no lugar. */
+.conteudo{
+  text-align:center;
+  line-height:1;
+  animation:deriva 620s linear infinite alternate;
+}
+@keyframes deriva{
+  from{transform:translate(-10px,-8px)}
+  to  {transform:translate(10px,8px)}
+}
+
+.num{
+  font-weight:700;
+  letter-spacing:-.04em;
+  font-variant-numeric:tabular-nums;
+  color:var(--branco);
+}
+.q-horas   .num{font-size:min(30vmin,19vw)}
+.q-semanas .num,
+.q-dias    .num{font-size:min(26vmin,22vw)}
+
+.rotulo{
+  margin-top:clamp(8px,1.8vmin,26px);
+  font-size:clamp(10px,2vmin,26px);
+  font-weight:600;
+  letter-spacing:.42em;
+  padding-left:.42em;          /* compensa o espaço solto do último caractere */
+  text-transform:uppercase;
+  color:var(--rotulo);
+}
+
+/* minutos e segundos, miúdos, só para a hora não parecer parada */
+.sub{
+  margin-top:clamp(6px,1.4vmin,20px);
+  font-size:clamp(12px,2.6vmin,36px);
+  font-weight:500;
+  letter-spacing:.06em;
+  font-variant-numeric:tabular-nums;
+  color:var(--rotulo);
+}
+
+/* ── aviso de relógio fora de hora ───────────────────────────
+   fica escondido; só aparece se o relógio da TV estiver errado,
+   senão o painel mostraria um número sem sentido calado        */
 .alerta{
   position:fixed;left:0;right:0;bottom:0;
-  padding:.85em 1.2em;
-  background:var(--alert);color:#1A0A05;
+  padding:.8em 1.2em;
+  background:var(--alerta);
+  color:var(--branco);
   font-size:clamp(11px,1.7vmin,22px);
   font-weight:700;
-  letter-spacing:.18em;
+  letter-spacing:.16em;
   text-transform:uppercase;
   text-align:center;
   transform:translateY(101%);
@@ -221,68 +119,54 @@ body{
 .alerta.on{transform:none}
 
 @media (prefers-reduced-motion: reduce){
-  /* a deriva do .board fica: é proteção de tela, não enfeite */
-  .glow,.sep,.live i,.grupo.tick .num{animation:none}
-  .sep{opacity:.6}
+  /* a deriva fica: é proteção da tela, não enfeite */
+  .alerta{transition:none}
 }
 </style>
 </head>
 <body>
 
-<div class="glow" aria-hidden="true"></div>
-
 <div class="board">
 
-  <header class="eyebrow">
-    <span class="live"><i aria-hidden="true"></i><span id="titulo">Contagem regressiva</span></span>
-    <span id="agora">—</span>
-  </header>
-
-  <main class="stage">
-    <div class="hero" id="hero">
-      <div class="dias" id="dias">—</div>
-      <div class="dias-label" id="diasLabel">dias</div>
+  <section class="q q-horas">
+    <div class="conteudo">
+      <div class="num" id="horas">—</div>
+      <div class="rotulo" id="rotHoras">horas</div>
+      <div class="sub" id="sub">00:00</div>
     </div>
+  </section>
 
-    <div class="relogio" id="relogio">
-      <div class="grupo"><span class="num" id="hh">00</span><span class="lbl">horas</span></div>
-      <span class="sep" aria-hidden="true">:</span>
-      <div class="grupo"><span class="num" id="mm">00</span><span class="lbl">min</span></div>
-      <span class="sep" aria-hidden="true">:</span>
-      <div class="grupo" id="gSeg"><span class="num" id="ss">00</span><span class="lbl">seg</span></div>
+  <section class="q q-semanas">
+    <div class="conteudo">
+      <div class="num" id="semanas">—</div>
+      <div class="rotulo" id="rotSemanas">semanas</div>
     </div>
+  </section>
 
-    <div class="chegou" id="chegou" hidden>Chegou o dia</div>
-  </main>
-
-  <footer class="footer">
-    <div class="rail"><div class="rail-fill" id="railFill"></div></div>
-    <div class="footer-row">
-      <span id="evento">4 de outubro de 2026</span>
-      <span id="pct">0% percorrido</span>
+  <section class="q q-dias">
+    <div class="conteudo">
+      <div class="num" id="dias">—</div>
+      <div class="rotulo" id="rotDias">dias</div>
     </div>
-  </footer>
+  </section>
 
 </div>
 
-<div class="alerta" id="alerta">Relógio do aparelho fora de hora — verifique o módulo RTC</div>
+<div class="alerta" id="alerta">Relógio da TV fora de hora — a contagem não está confiável</div>
 
 <script>
 /* ══════════════════════════════════════════════════════════════
    CONFIG — é só aqui que você mexe
    ══════════════════════════════════════════════════════════════ */
 const CONFIG = {
-  // Instante-alvo. O "-03:00" é o fuso de Brasília escrito na unha:
-  // isso mantém a conta certa mesmo se o Raspberry estiver em UTC.
-  alvo:   '2026-10-04T00:00:00-03:00',
+  // Zera em 4 de outubro de 2026, 00:00. O "-03:00" é o fuso de
+  // Brasília escrito na unha: mantém a conta certa mesmo se o
+  // relógio da TV estiver configurado em outro fuso.
+  alvo: '2026-10-04T00:00:00-03:00',
 
-  // Início da contagem — só serve para desenhar a barra de progresso.
+  // Data em que a contagem começou. Só serve para desconfiar do
+  // relógio: se a TV achar que hoje é antes disso, algo está errado.
   inicio: '2026-08-14T00:00:00-03:00',
-
-  titulo: 'Contagem regressiva',
-  evento: '4 de outubro de 2026',
-  chegou: 'Chegou o dia',
-  fuso:   'America/Sao_Paulo',
 };
 /* ════════════════════════════════════════════════════════════ */
 
@@ -290,83 +174,39 @@ const $ = id => document.getElementById(id);
 const ALVO   = new Date(CONFIG.alvo).getTime();
 const INICIO = new Date(CONFIG.inicio).getTime();
 const pad = n => String(n).padStart(2, '0');
-const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-
-$('titulo').textContent = CONFIG.titulo;
-$('evento').textContent = CONFIG.evento;
-$('chegou').textContent = CONFIG.chegou;
-
-// Formata a hora de parede sempre em Brasília, mesmo que o fuso
-// do aparelho esteja errado.
-let fmt = null;
-try {
-  fmt = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: CONFIG.fuso,
-    day: '2-digit', month: '2-digit',
-    hour: '2-digit', minute: '2-digit',
-    hourCycle: 'h23',
-  });
-} catch (e) { fmt = null; }
-
-function horaDeParede(ts){
-  if (fmt) {
-    const p = {};
-    for (const parte of fmt.formatToParts(ts)) p[parte.type] = parte.value;
-    return `${p.day} ${MES[Number(p.month) - 1]} · ${p.hour}:${p.minute}`;
-  }
-  const d = new Date(ts);
-  return `${pad(d.getDate())} ${MES[d.getMonth()]} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-let ultimoSeg = -1;
 
 function tick(){
   const agora = Date.now();
   const resta = Math.max(0, ALVO - agora);
   const total = Math.floor(resta / 1000);
-  const d  = Math.floor(total / 86400);
-  const h  = Math.floor((total % 86400) / 3600);
-  const m  = Math.floor((total % 3600) / 60);
-  const sg = total % 60;
 
-  const acabou = resta === 0;
-  $('hero').hidden    = acabou;
-  $('relogio').hidden = acabou;
-  $('chegou').hidden  = !acabou;
+  // Três leituras da mesma espera, cada uma na sua unidade.
+  const semanas = Math.floor(total / 604800);
+  const dias    = Math.floor(total / 86400);
+  const horas   = Math.floor(total / 3600);
+  const min     = Math.floor((total % 3600) / 60);
+  const seg     = total % 60;
 
-  if (!acabou) {
-    $('dias').textContent = d;
-    $('diasLabel').textContent = d === 1 ? 'dia' : 'dias';
-    $('hh').textContent = pad(h);
-    $('mm').textContent = pad(m);
-    $('ss').textContent = pad(sg);
+  $('horas').textContent   = horas;
+  $('semanas').textContent = semanas;
+  $('dias').textContent    = dias;
 
-    if (sg !== ultimoSeg) {
-      const g = $('gSeg');
-      g.classList.remove('tick');
-      void g.offsetWidth;            // força o reinício da animação
-      g.classList.add('tick');
-      ultimoSeg = sg;
-    }
-  }
+  $('rotHoras').textContent   = horas   === 1 ? 'hora'   : 'horas';
+  $('rotSemanas').textContent = semanas === 1 ? 'semana' : 'semanas';
+  $('rotDias').textContent    = dias    === 1 ? 'dia'    : 'dias';
 
-  $('agora').textContent = horaDeParede(agora);
+  $('sub').textContent = pad(min) + ':' + pad(seg);
 
-  const frac = Math.min(1, Math.max(0, (agora - INICIO) / (ALVO - INICIO)));
-  $('railFill').style.transform = 'scaleX(' + frac.toFixed(5) + ')';
-  $('pct').textContent = Math.round(frac * 100) + '% percorrido';
-
-  // Se a bateria do RTC morrer, o Raspberry acorda em 1970 e o painel
-  // mostraria um número sem sentido em silêncio. Melhor gritar.
+  // Se a TV perder a hora, o painel avisa em vez de mentir calado.
   $('alerta').classList.toggle('on', agora < INICIO - 7 * 86400000);
 }
 
 tick();
 setInterval(tick, 250);
 
-// Higiene para uma página que fica 51 dias aberta sem ninguém olhar.
-// Só recarrega com a rede de pé: recarregar durante uma queda de Wi-Fi
-// deixaria a TV parada numa tela de erro até alguém perceber.
+// Higiene para uma página que fica semanas aberta. Só recarrega com a
+// rede de pé: recarregar durante uma queda de Wi-Fi deixaria a TV numa
+// tela de erro até alguém perceber.
 setInterval(() => {
   if (navigator.onLine !== false) location.reload();
 }, 6 * 60 * 60 * 1000);
